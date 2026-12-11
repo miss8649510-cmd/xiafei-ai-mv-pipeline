@@ -62,7 +62,7 @@
   <ol class="steps">
     <li><b>Song and vocal stem</b>The song is produced in Suno, and the isolated vocal stem is used later to drive lip-sync and to check timing.</li>
     <li><b>Shot list</b>A 3-minute MV is planned as roughly 35–45 shots of 3–6 seconds each, with cuts on bar lines. Each shot records its type, image prompt, video prompt and notes.</li>
-    <li><b>Keyframes</b>A still first frame is made for every shot. The face is compared against the reference sheet with a face-match scoring script, Only frames whose face matches are kept.</li>
+    <li><b>Keyframes</b>A still first frame is made for every shot. The face is compared against the reference sheet with a face-match scoring script. Only frames whose face matches are kept.</li>
     <li><b>Face consistency</b>A character LoRA keeps the face stable across outfits and scenes. Shots that need a specific composition are generated, then the face is repaired to match the reference sheet.</li>
     <li><b>Motion with Grok Imagine Video (xAI API)</b>grok-imagine-video 1.5 animates the character shots, and 1.5-lite handles shots without the character. For character shots the camera is locked and the same keyframe is pinned as both the first and last frame, which keeps the face consistent through the clip. Push-ins are added afterwards in FFmpeg.</li>
     <li><b>Lip-sync for singing close-ups</b>Frontal singing close-ups are generated with InfiniteTalk from the keyframe plus the matching slice of the vocal stem.</li>
