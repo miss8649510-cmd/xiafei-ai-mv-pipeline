@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>夏霏 Xia Fei — AI Music-Video Pipeline on the xAI API</title>
+<meta name="description" content="How the virtual singer 夏霏 Xia Fei's AI music videos are made with Grok Imagine Video (xAI API), LoRA face consistency, InfiniteTalk lip-sync and FFmpeg.">
+<style>
+  :root{--bg:#0d0f17;--card:#161a26;--ink:#e8e6e1;--muted:#a9adbd;--accent:#ff7ab8;--accent2:#7ad7ff;--line:#262b3b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+  .wrap{max-width:960px;margin:0 auto;padding:32px 20px 64px}
+  header h1{font-size:2.1rem;line-height:1.25;margin:.2em 0}
+  header p.sub{color:var(--muted);margin-top:0}
+  .kicker{color:var(--accent);letter-spacing:.08em;text-transform:uppercase;font-size:.8rem}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin:20px 0}
+  h2{margin-top:0;font-size:1.35rem}
+  h3{font-size:1.05rem;color:var(--accent2);margin-bottom:.3em}
+  a{color:var(--accent2)}
+  .links a{display:inline-block;margin:.2em .6em .2em 0;padding:.35em .9em;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:#11141e}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+  figure{margin:0}
+  figure img{width:100%;height:auto;border-radius:10px;display:block}
+  figcaption{color:var(--muted);font-size:.88rem;margin-top:6px}
+  ol.steps{list-style:none;counter-reset:s;padding:0;margin:0}
+  ol.steps li{counter-increment:s;position:relative;padding:10px 12px 10px 52px;border-left:2px solid var(--line);margin-left:16px}
+  ol.steps li::before{content:counter(s);position:absolute;left:-17px;top:10px;width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#8a5cff);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+  ol.steps li b{display:block}
+  .zh{border-top:3px solid var(--accent);margin-top:48px;padding-top:8px}
+  .note{color:var(--muted);font-size:.9rem}
+  footer{color:var(--muted);font-size:.9rem;margin-top:32px;text-align:center}
+  .lang{float:right;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="kicker">Project page · 專案介紹</div>
+  <h1>夏霏 Xia Fei — An AI Music-Video Pipeline Built on the xAI API</h1>
+  <p class="sub">Original Mandarin songs and AI music videos for a virtual singer, made by LIN PO HUNG.</p>
+  <p class="links">
+    <a href="https://www.youtube.com/@xiafeimusic">YouTube channel ↗</a>
+    <a href="https://www.youtube.com/watch?v=MfpS3HMKtMM">Song 1 official MV ↗</a>
+    <a href="#zh">繁體中文 ↓</a>
+  </p>
+</header>
+
+<section>
+  <h2>About the project</h2>
+  <p>夏霏 Xia Fei is a virtual singer with a channel for original Mandarin songs. The first song, 〈草莓牛奶還甜著〉, was released as an official MV with two chorus Shorts. The second song, 〈霓虹替我留一盞〉, is in post-production.</p>
+  <p>Each MV is built through a documented, repeatable pipeline. The xAI API's Grok Imagine Video models generate the motion. The singer's face is kept consistent from shot to shot. Singing close-ups get dedicated lip-sync, and the final cut is assembled frame-accurately with FFmpeg.</p>
+  <div class="grid">
+    <figure><img src="assets/song1_mv_thumbnail.jpg" alt="Thumbnail of song 1 official MV"><figcaption>Song 1 〈草莓牛奶還甜著〉 official MV thumbnail (released).</figcaption></figure>
+    <figure><img src="assets/character_reference_sheet.jpg" alt="Nine-panel reference sheet of the singer's face"><figcaption>The nine-panel reference sheet that defines the singer's standard face, used for training and face-match checks.</figcaption></figure>
+    <figure><img src="assets/song2_keyframe_metro.jpg" alt="Keyframe from song 2 on a metro train"><figcaption>A keyframe from song 2 〈霓虹替我留一盞〉 (not yet released).</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>The pipeline</h2>
+  <ol class="steps">
+    <li><b>Song and vocal stem</b>The song is produced in Suno, and the isolated vocal stem is used later to drive lip-sync and to check timing.</li>
+    <li><b>Shot list</b>A 3-minute MV is planned as roughly 35–45 shots of 3–6 seconds each, with cuts on bar lines. Each shot records its type, image prompt, video prompt and notes.</li>
+    <li><b>Keyframes</b>A still first frame is made for every shot. The face is compared against the reference sheet with a face-match scoring script, Only frames whose face matches are kept.</li>
+    <li><b>Face consistency</b>A character LoRA keeps the face stable across outfits and scenes. Shots that need a specific composition are generated, then the face is repaired to match the reference sheet.</li>
+    <li><b>Motion with Grok Imagine Video (xAI API)</b>grok-imagine-video 1.5 animates the character shots, and 1.5-lite handles shots without the character. For character shots the camera is locked and the same keyframe is pinned as both the first and last frame, which keeps the face consistent through the clip. Push-ins are added afterwards in FFmpeg.</li>
+    <li><b>Lip-sync for singing close-ups</b>Frontal singing close-ups are generated with InfiniteTalk from the keyframe plus the matching slice of the vocal stem.</li>
+    <li><b>Assembly with FFmpeg</b>Grok clips (24 fps) and InfiniteTalk clips (25 fps) are assembled on a 25 fps timeline with frame-by-frame mapping, then upscaled to 1080p, colour graded and mixed with the original song.</li>
+    <li><b>Lip-sync timing QC</b>The offset between mouth movement and the vocal is measured for each singing shot and corrected to within ±1 frame. Audio must never arrive before the mouth moves.</li>
+    <li><b>Review and release</b>Each stage is self-reviewed against a written lessons checklist. Nothing is uploaded without the owner's approval.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>What we learned working with Grok video</h2>
+  <ul>
+    <li>Pinning the first and last frame with a locked camera held the face much closer to the keyframe than generating at 1080p with a camera push.</li>
+    <li>Grok can turn metaphors in a prompt into literal objects, and lighting words can change clothing colours. Prompts now avoid metaphors and state that outfit colours stay unchanged, and lighting changes are done in post.</li>
+    <li>When a shot lacks a good start frame, a closer keyframe from the same scene and outfit can be re-cropped as the start frame, and a graded end frame can carry a lighting change.</li>
+    <li>Every lesson is written into the pipeline checklist and checked before the next song.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>What I would build next with Grok</h2>
+  <ol>
+    <li><b>Automatic frame QC with Grok vision models:</b> check every generated frame for face consistency, visible teeth, and wardrobe or props that change, before editing.</li>
+    <li><b>Shot planning from the song:</b> turn song structure, lyrics and timestamps into a shot list and per-shot video prompts, with a usage estimate before any generation.</li>
+    <li><b>Early access to new Grok video models:</b> try them for smoother motion and more accurate lip-sync and facial expressions.</li>
+  </ol>
+</section>
+
+<div class="zh" id="zh">
+<header>
+  <h1>夏霏 Xia Fei：以 xAI API 打造的 AI 音樂錄影帶製作流程</h1>
+  <p class="sub">為虛擬歌手製作原創國語歌曲與 AI MV，製作者：LIN PO HUNG。</p>
+  <p class="links">
+    <a href="https://www.youtube.com/@xiafeimusic">YouTube 頻道 ↗</a>
+    <a href="https://www.youtube.com/watch?v=MfpS3HMKtMM">第一首官方 MV ↗</a>
+    <a href="#">English ↑</a>
+  </p>
+</header>
+
+<section>
+  <h2>專案簡介</h2>
+  <p>「夏霏 Xia Fei」是一位虛擬歌手，頻道以原創國語歌曲為主。第一首〈草莓牛奶還甜著〉已發布官方 MV 和兩支副歌 Shorts；第二首〈霓虹替我留一盞〉正在後製。</p>
+  <p>每支 MV 都依照一套有文件紀錄、可重複執行的流程製作：用 xAI API 的 Grok Imagine Video 模型生成動態，讓歌手的臉在每個鏡頭之間保持一致，唱歌近景另外做對嘴，最後用 FFmpeg 逐幀精準組片。</p>
+  <div class="grid">
+    <figure><img src="assets/song1_mv_thumbnail.jpg" alt="第一首官方 MV 縮圖"><figcaption>第一首〈草莓牛奶還甜著〉官方 MV 縮圖（已發布）。</figcaption></figure>
+    <figure><img src="assets/character_reference_sheet.jpg" alt="歌手標準臉九宮格"><figcaption>定義歌手標準臉的九宮格參考圖，用於訓練與臉部比對檢查。</figcaption></figure>
+    <figure><img src="assets/song2_keyframe_metro.jpg" alt="第二首捷運場景關鍵幀"><figcaption>第二首〈霓虹替我留一盞〉的一張關鍵幀（尚未發布）。</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>製作流程</h2>
+  <ol class="steps">
+    <li><b>歌曲與人聲分軌</b>歌曲在 Suno 製作，分離出的人聲分軌之後用來驅動對嘴和檢查時間點。</li>
+    <li><b>分鏡</b>3 分鐘的 MV 規劃成大約 35–45 個鏡頭，每鏡 3–6 秒，剪點落在小節線上。每個鏡頭都記錄類型、生圖提示詞、影片提示詞和備註。</li>
+    <li><b>關鍵幀</b>每個鏡頭先做一張靜態首幀，用臉部比對評分腳本對照參考圖，只保留臉符合標準的畫面。</li>
+    <li><b>臉部一致性</b>用角色 LoRA 讓臉在不同服裝和場景中保持穩定。需要特定構圖的鏡頭先生圖，再用參考圖修臉。</li>
+    <li><b>用 Grok Imagine Video 生成動態（xAI API）</b>人物鏡頭用 grok-imagine-video 1.5，沒有人物的鏡頭用 1.5-lite。人物鏡頭固定機位，並把同一張關鍵幀同時設為首幀和尾幀，讓臉在整段影片中保持一致；推鏡則在後製用 FFmpeg 加上。</li>
+    <li><b>唱歌近景對嘴</b>正面唱歌近景用 InfiniteTalk 生成，輸入是關鍵幀和對應段落的人聲分軌。</li>
+    <li><b>用 FFmpeg 組片</b>Grok 片段是 24 fps，InfiniteTalk 片段是 25 fps，統一在 25 fps 時間軸上逐幀對應組片，再放大到 1080p、調色，並和原曲合成。</li>
+    <li><b>對嘴時間檢查</b>每個唱歌鏡頭都量測嘴型與人聲的偏移，修正到 ±1 幀以內，而且聲音不能比嘴型早出現。</li>
+    <li><b>檢查與發布</b>每個階段都依照書面的教訓檢查清單自我檢查；未經擁有者同意不會上傳任何影片。</li>
+  </ol>
+</section>
+
+<section>
+  <h2>使用 Grok 影片的經驗</h2>
+  <ul>
+    <li>固定機位並鎖定首尾幀，臉比用 1080p 加推鏡生成時更接近關鍵幀。</li>
+    <li>Grok 會把提示詞裡的比喻畫成實際物件，描述光線的字也可能改變衣服顏色。現在提示詞不用比喻，並寫明服裝顏色不變；光線變化改在後製處理。</li>
+    <li>鏡頭缺少好的起始幀時，可以把同場景、同服裝的近景關鍵幀重新裁切當起始幀，再用調過光的結尾幀帶出光線變化。</li>
+    <li>每一條經驗都寫進流程檢查清單，下一首歌開工前逐項檢查。</li>
+  </ul>
+</section>
+
+<section>
+  <h2>接下來想用 Grok 做的事</h2>
+  <ol>
+    <li><b>用 Grok 視覺模型自動檢查畫面：</b>剪輯前檢查每一格生成畫面，看臉是否一致、是否露牙、服裝或道具有沒有變。</li>
+    <li><b>從歌曲規劃分鏡：</b>把歌曲結構、歌詞和時間點轉成分鏡表和每鏡的影片提示詞，並在生成前先估算用量。</li>
+    <li><b>搶先體驗新的 Grok 影片模型：</b>追求更流暢的動作，以及更準確的對嘴和表情。</li>
+  </ol>
+</section>
+</div>
+
+<footer>夏霏 Xia Fei · AI music-video pipeline · LIN PO HUNG</footer>
+</div>
+</body>
+</html>
